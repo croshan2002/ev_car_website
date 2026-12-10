@@ -158,9 +158,15 @@ async function warmUp(gl, object, camera, world) {
         Object.values(m).forEach((v) => v?.isTexture && textures.add(v))
       })
     })
+    // Most are tiny, so upload those in one go and only give the browser a breather after a big one.
+    let pending = 0
     for (const t of textures) {
       gl.initTexture(t)
-      await new Promise((r) => setTimeout(r))
+      pending += (t.image?.width ?? 0) * (t.image?.height ?? 0)
+      if (pending > 512 * 512) {
+        pending = 0
+        await new Promise((r) => setTimeout(r))
+      }
     }
   } finally {
     target.dispose()
